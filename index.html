@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kuleshov · 숏폼 구조 도우미</title>
+<meta name="description" content="레퍼런스 숏폼을 컷 구조로 분해하고, 내 촬영 샷 리스트로 바꿔 주는 도구">
+<style>
+:root{--bg:#F5F2EB;--ink:#222;--mute:#6B655B;--acc:#B5654A;--card:#FBF9F4;--line:#DDD6C8;--ph:#E1DDD4;--soft:#F0E4D9;--br:#8C7A5B;--gr:#5E7D68;
+--serif:"Batang","Noto Serif KR","AppleMyungjo",serif;--sans:"Pretendard","Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;--mono:"SF Mono",Menlo,Consolas,monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.6}
+header{display:flex;align-items:center;justify-content:space-between;padding:18px 32px;border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(245,242,235,.94);backdrop-filter:blur(6px);z-index:10}
+.brand{font-family:var(--serif);font-weight:700;font-size:22px;display:flex;align-items:center;gap:10px}
+.brand i{display:inline-block;width:14px;height:14px;border-radius:4px;background:linear-gradient(135deg,var(--acc) 50%,var(--gr) 50%)}
+nav{display:flex;gap:6px;background:#EDE7DA;padding:4px;border-radius:999px}
+nav a{padding:6px 16px;border-radius:999px;font-size:14px;color:var(--mute);text-decoration:none}
+nav a:hover{background:#fff;color:var(--ink)}
+.wrap{max-width:1040px;margin:0 auto;padding:36px 24px 80px}
+h1{font-family:var(--serif);font-size:36px;line-height:1.3;margin-bottom:8px}
+.sub{color:var(--mute);margin-bottom:28px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px;margin-bottom:22px}
+.card h2{font-family:var(--serif);font-size:22px;margin-bottom:4px;display:flex;align-items:center;gap:10px}
+.num{display:inline-flex;width:28px;height:28px;border-radius:50%;background:var(--acc);color:#fff;font-size:15px;align-items:center;justify-content:center;font-family:var(--sans);font-weight:700}
+.hint{font-size:14px;color:var(--mute);margin-bottom:14px}
+.drop{border:2px dashed var(--line);border-radius:16px;padding:34px 20px;text-align:center;background:#fff;cursor:pointer;transition:.15s}
+.drop.over{border-color:var(--acc);background:var(--soft)}
+.drop b{display:block;font-size:18px;margin-bottom:4px}
+.drop span{font-size:13px;color:var(--mute)}
+button,select,input{font-family:inherit;font-size:15px}
+.btn{padding:10px 18px;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:pointer;color:var(--ink)}
+.btn:hover{filter:brightness(.97)}
+.btn.main{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.field{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);width:100%}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:700px){.grid2{grid-template-columns:1fr}}
+label.l{display:block;font-size:13px;color:var(--mute);margin:8px 0 4px}
+video{width:100%;max-height:340px;border-radius:12px;background:#222;margin-top:14px;display:none}
+.prog{height:8px;background:#EADFCF;border-radius:4px;overflow:hidden;margin-top:12px;display:none}
+.prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .1s}
+.status{font-size:14px;color:var(--mute);margin-top:8px;min-height:22px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+@media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.stat small{display:block;color:var(--mute);font-size:12px}
+.stat b{font-family:var(--serif);font-size:28px}
+.stat b em{font-style:normal;font-size:15px;color:var(--mute);font-family:var(--sans);margin-left:2px}
+.tl{position:relative;height:64px;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;cursor:crosshair}
+.seg{position:absolute;top:8px;bottom:8px;border-radius:6px;background:var(--br);opacity:.85;border:2px solid #fff;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:700;overflow:hidden}
+.seg:nth-child(3n+1){background:var(--acc)}
+.seg:nth-child(3n+2){background:var(--br)}
+.seg:nth-child(3n){background:var(--gr)}
+.axis{position:relative;height:22px;font-size:12px;color:var(--mute);margin-top:4px}
+.axis span{position:absolute;transform:translateX(-50%)}
+.cuts{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-top:16px}
+.cut{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.cut .th{aspect-ratio:16/9;background:var(--ph);display:flex;align-items:center;justify-content:center;color:var(--mute);font-family:var(--serif);font-size:26px}
+.cut .th img{width:100%;height:100%;object-fit:cover;display:block}
+.cut .meta{padding:8px 10px;font-size:13px}
+.cut .meta b{font-size:14px}
+.cut button{width:100%;border:none;border-top:1px solid var(--line);background:#FBF9F4;padding:6px;font-size:12px;color:var(--mute);cursor:pointer}
+.cut button:hover{color:var(--acc)}
+.chip{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;background:var(--soft);color:var(--acc)}
+.shots{margin-top:18px;display:grid;gap:10px}
+.shot{display:grid;grid-template-columns:34px 120px 90px 110px 1fr 110px;gap:10px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.shot.done{opacity:.55}
+@media(max-width:900px){.shot{grid-template-columns:30px 1fr 1fr}.shot .ins{grid-column:1/-1}}
+.shot input[type=text]{border:1px solid transparent;background:transparent;padding:6px 8px;border-radius:8px;width:100%}
+.shot input[type=text]:hover,.shot input[type=text]:focus{border-color:var(--line);background:#fff;outline:none}
+.shot select{padding:6px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.shot .tm{font-family:var(--mono);font-size:13px;color:var(--mute)}
+.shot .ln{font-size:13px;color:var(--mute)}
+.bar2{display:flex;align-items:center;gap:12px;margin-top:10px}
+.bar2 .prog2{flex:1;height:8px;background:#EADFCF;border-radius:4px;overflow:hidden}
+.bar2 .prog2 i{display:block;height:100%;width:0;background:var(--gr);transition:width .2s}
+.note{font-size:13px;color:var(--mute);margin-top:10px;line-height:1.7}
+details{margin-top:14px}
+summary{cursor:pointer;color:var(--acc);font-weight:700;font-size:14px}
+.hidden{display:none}
+footer{text-align:center;color:#9a9283;font-size:13px;padding:30px 20px 50px}
+@media print{header,#s1,.noprint{display:none!important}body{background:#fff}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><i></i>Kuleshov</div>
+  <nav><a href="#s1">레퍼런스</a><a href="#s2">컷 구조</a><a href="#s3">샷 리스트</a></nav>
+</header>
+
+<div class="wrap">
+  <h1>좋은 숏폼은 컷을 어떻게 이었을까요?</h1>
+  <p class="sub">레퍼런스를 컷 구조로 분해하고, 그 구조를 내 촬영 샷 리스트로 바꿔요. 컷 분석은 내 브라우저 안에서만 이루어지고, 영상은 어디에도 업로드되지 않아요.</p>
+
+  <section class="card" id="s1">
+    <h2><span class="num">1</span>레퍼런스 올리기</h2>
+    <p class="hint">구조를 배우고 싶은 숏폼 한 편을 올려 주세요. 개인 분석용 영상만 사용해 주세요 (최대 90초까지 분석).</p>
+    <div class="drop" id="drop"><b>영상을 끌어다 놓으세요</b><span>MP4, MOV, WEBM · 또는 클릭해서 파일 선택</span></div>
+    <input type="file" id="file" accept="video/*" class="hidden">
+    <div class="row" style="margin-top:12px">
+      <button class="btn" id="sample">예시 구조로 먼저 해 보기</button>
+      <span class="hint" style="margin:0">영상이 없어도 2단계부터 체험할 수 있어요.</span>
+    </div>
+    <video id="vid" controls playsinline muted></video>
+    <div class="prog" id="prog"><i></i></div>
+    <div class="status" id="status"></div>
+  </section>
+
+  <section class="card hidden" id="s2">
+    <h2><span class="num">2</span>컷 구조 확인하고 고치기</h2>
+    <p class="hint">컷 경계는 프레임 차이로 찾은 추정값이에요. 타임라인을 클릭하면 컷이 추가되고, 컷 카드의 버튼으로 앞 컷과 합칠 수 있어요.</p>
+    <div class="stats" id="stats"></div>
+    <div class="tl" id="tl" title="클릭해서 컷 추가"></div>
+    <div class="axis" id="axis"></div>
+    <div class="row noprint" style="margin-top:6px">
+      <button class="btn" id="addNow">현재 재생 위치에서 컷 추가</button>
+      <span class="hint" style="margin:0" id="rhythm"></span>
+    </div>
+    <div class="cuts" id="cuts"></div>
+  </section>
+
+  <section class="card hidden" id="s3">
+    <h2><span class="num">3</span>내 촬영 샷 리스트 만들기</h2>
+    <p class="hint">촬영할 장소와 분위기를 적으면, 위 컷 구조에 맞춰 촬영 체크리스트를 만들어요.</p>
+    <div class="grid2">
+      <div><label class="l">장소</label><input class="field" id="place" placeholder="예: 횡성호"></div>
+      <div><label class="l">분위기</label><input class="field" id="mood" placeholder="예: 한적한 늦여름 오후"></div>
+    </div>
+    <label class="l">꼭 담고 싶은 소재 (선택)</label><input class="field" id="subject" placeholder="예: 호수 위 윤슬">
+    <div class="row noprint" style="margin-top:14px">
+      <button class="btn main" id="gen">샷 리스트 만들기</button>
+      <button class="btn" id="copy" disabled>마크다운 복사</button>
+      <button class="btn" id="dl" disabled>.md 저장</button>
+      <button class="btn" id="print" disabled>인쇄</button>
+    </div>
+    <div class="status" id="status3"></div>
+    <div class="bar2 hidden" id="bar2"><span class="ln" id="pcnt">0 / 0 촬영 완료</span><div class="prog2"><i id="pbar"></i></div></div>
+    <div class="shots" id="shots"></div>
+    <p class="note noprint">컷 구조를 바꾸면 샷 리스트를 다시 만들어 주세요. 샷 종류와 촬영 지시는 직접 고칠 수 있어요.</p>
+
+    <details class="noprint">
+      <summary>AI로 샷 라벨·촬영 지시 다듬기 (선택 · 실험 기능)</summary>
+      <p class="note">Gemini API 키가 있을 때만 쓸 수 있어요. 컷 대표 이미지(작은 크기)와 장소·분위기 텍스트가 Google 서버로 전송됩니다. 키는 이 페이지를 닫으면 사라지며 어디에도 저장되지 않아요. 영상 파일 자체는 전송하지 않아요. 결과는 AI 추정이니 꼭 확인해서 고쳐 쓰세요.</p>
+      <div class="row" style="margin-top:8px"><input class="field" id="key" type="password" placeholder="Gemini API 키" style="max-width:360px" autocomplete="off"><button class="btn" id="ai">AI로 다듬기</button></div>
+      <div class="status" id="statusAi"></div>
+    </details>
+  </section>
+</div>
+<footer>Kuleshov · 숏폼을 만들며 한 고민을 구조로 바꾼 기말 프로젝트</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+const vid=$('vid'),cv=document.createElement('canvas'),ctx=cv.getContext('2d',{willReadFrequently:true});
+cv.width=96;cv.height=54;
+const state={dur:0,bounds:[],isSample:false,filename:'',shots:[],thumbs:{},url:null};
+const SHOT_TYPES=['와이드','미디엄','디테일','무빙','인물'];
+const ROLE_TYPES=['후킹','전개','강조','마무리'];
+const f1=x=>x.toFixed(1);
+
+/* ---------- 영상 불러오기 ---------- */
+const drop=$('drop'),file=$('file');
+drop.onclick=()=>file.click();
+['dragenter','dragover'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove('over')}));
+drop.addEventListener('drop',ev=>{const f=ev.dataTransfer.files[0];if(f)load(f)});
+file.onchange=()=>{if(file.files[0])load(file.files[0])};
+function setStatus(m){$('status').textContent=m}
+
+let lock=Promise.resolve();
+function seekTo(t){
+  const job=()=>new Promise(res=>{
+    let done=false;const fin=()=>{if(!done){done=true;vid.removeEventListener('seeked',fin);res()}};
+    vid.addEventListener('seeked',fin);setTimeout(fin,2500);
+    vid.currentTime=Math.min(Math.max(0,t),Math.max(0,vid.duration-0.02));
+  });
+  lock=lock.then(job);return lock;
+}
+
+async function load(f){
+  state.isSample=false;state.filename=f.name;state.thumbs={};state.shots=[];
+  if(state.url)URL.revokeObjectURL(state.url);
+  state.url=URL.createObjectURL(f);
+  vid.src=state.url;vid.style.display='block';
+  $('s2').classList.add('hidden');$('s3').classList.add('hidden');
+  setStatus('영상을 읽는 중…');
+  await new Promise((res,rej)=>{vid.onloadedmetadata=res;vid.onerror=()=>rej(new Error('이 영상 형식은 브라우저가 열 수 없어요. MP4(H.264)로 변환해 주세요.'))}).catch(e=>{setStatus(e.message);throw e});
+  state.dur=vid.duration;
+  try{await analyze()}catch(e){setStatus('분석 중 오류: '+e.message)}
+}
+
+/* ---------- 컷 검출 (프레임 차이) ---------- */
+async function analyze(){
+  const total=Math.min(state.dur,90);
+  const n=Math.min(450,Math.ceil(total/0.1));
+  const step=total/n;
+  const d=[0],t=[0];let prev=null;
+  $('prog').style.display='block';
+  for(let i=0;i<=n;i++){
+    await seekTo(i*step);
+    ctx.drawImage(vid,0,0,96,54);
+    const px=ctx.getImageData(0,0,96,54).data;
+    if(prev){let s=0;for(let k=0;k<px.length;k+=4){s+=Math.abs(px[k]-prev[k])+Math.abs(px[k+1]-prev[k+1])+Math.abs(px[k+2]-prev[k+2])}d[i]=s/(px.length/4)/3;t[i]=i*step}
+    prev=px;
+    if(i%5===0){$('prog').firstElementChild.style.width=(i/n*100)+'%';setStatus(`컷 경계를 찾는 중… ${Math.round(i/n*100)}%`)}
+  }
+  const cuts=[];
+  for(let i=1;i<d.length;i++){
+    let m=0,c=0;for(let j=Math.max(1,i-4);j<=Math.min(d.length-1,i+4);j++){if(j!==i){m+=d[j];c++}}
+    m=c?m/c:0;
+    if(d[i]>=18&&d[i]>2.2*m)cuts.push({t:t[i],d:d[i]});
+  }
+  const kept=[];
+  for(const c of cuts){
+    const last=kept[kept.length-1];
+    if(last&&c.t-last.t<0.35){if(c.d>last.d)kept[kept.length-1]=c}else kept.push(c);
+  }
+  state.bounds=[0,...kept.map(c=>+c.t.toFixed(2)),+total.toFixed(2)];
+  $('prog').style.display='none';
+  setStatus(`완료 · 컷 경계 ${kept.length}개를 찾았어요. 틀린 곳은 아래에서 고쳐 주세요.`);
+  await seekTo(0);
+  showStructure();
+}
+
+/* ---------- 2단계: 구조 표시/수정 ---------- */
+function cutsList(){const b=state.bounds,o=[];for(let i=0;i<b.length-1;i++)o.push({i,s:b[i],e:b[i+1],len:b[i+1]-b[i]});return o}
+function median(a){const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2}
+function showStructure(){
+  $('s2').classList.remove('hidden');$('s3').classList.remove('hidden');
+  renderStructure();
+}
+function renderStructure(){
+  const cs=cutsList(),total=state.bounds[state.bounds.length-1];
+  const lens=cs.map(c=>c.len),avg=lens.reduce((a,b)=>a+b,0)/lens.length;
+  const first3=state.bounds.filter(x=>x>0&&x<3).length;
+  $('stats').innerHTML=[
+    ['컷 개수',cs.length,'개'],['평균 컷 길이',f1(avg),'초'],['가장 긴 컷',f1(Math.max(...lens)),'초'],['첫 3초 안 전환',first3,'회']
+  ].map(([a,b,u])=>`<div class="stat"><small>${a}</small><b>${b}<em>${u}</em></b></div>`).join('');
+  $('rhythm').textContent='리듬: 평균 컷 길이 '+f1(avg)+'초 → '+(avg<1.5?'빠른 편':avg<3?'보통':'느린 편')+' (참고용 기준)';
+  $('tl').innerHTML=cs.map(c=>`<div class="seg" style="left:${c.s/total*100}%;width:${c.len/total*100}%" title="컷 ${c.i+1}: ${f1(c.s)}–${f1(c.e)}초">${c.len/total>0.045?c.i+1:''}</div>`).join('');
+  const ticks=[];const stepT=total>40?10:total>20?5:2;for(let x=0;x<=total+0.01;x+=stepT)ticks.push(x);
+  $('axis').innerHTML=ticks.map(x=>`<span style="left:${x/total*100}%">${x}s</span>`).join('');
+  $('cuts').innerHTML=cs.map(c=>`<div class="cut"><div class="th" id="th${c.i}">${state.isSample?c.i+1:''}</div><div class="meta"><b>컷 ${c.i+1}</b> · ${f1(c.len)}초<br><span class="ln">${f1(c.s)}–${f1(c.e)}초</span></div>${c.i>0?`<button data-merge="${c.i}">↤ 앞 컷과 합치기</button>`:''}</div>`).join('');
+  document.querySelectorAll('[data-merge]').forEach(b=>b.onclick=()=>{state.bounds.splice(+b.dataset.merge,1);renderStructure()});
+  if(!state.isSample)cs.slice(0,40).forEach(c=>thumb(c));
+}
+$('tl').addEventListener('click',e=>{
+  const r=$('tl').getBoundingClientRect(),total=state.bounds[state.bounds.length-1];
+  addCut((e.clientX-r.left)/r.width*total);
+});
+$('addNow').onclick=()=>{if(!state.isSample)addCut(vid.currentTime);else alert('예시 구조에서는 타임라인을 직접 클릭해 컷을 추가해 주세요.')};
+function addCut(t){
+  t=+t.toFixed(2);const b=state.bounds;
+  if(t<=0.2||t>=b[b.length-1]-0.2||b.some(x=>Math.abs(x-t)<0.2))return;
+  b.push(t);b.sort((x,y)=>x-y);renderStructure();
+}
+function thumb(c){
+  const key=c.s.toFixed(2);
+  const put=url=>{const el=$('th'+c.i);if(el)el.innerHTML=`<img src="${url}" alt="">`};
+  if(state.thumbs[key]){put(state.thumbs[key]);return}
+  const tc=document.createElement('canvas');tc.width=320;tc.height=180;
+  lock=lock.then(()=>new Promise(res=>{
+    let done=false;const fin=()=>{if(done)return;done=true;vid.removeEventListener('seeked',fin);
+      try{tc.getContext('2d').drawImage(vid,0,0,320,180);const u=tc.toDataURL('image/jpeg',.7);state.thumbs[key]=u;put(u)}catch(e){}res()};
+    vid.addEventListener('seeked',fin);setTimeout(fin,2500);
+    vid.currentTime=Math.min(c.s+Math.min(0.25,c.len/2),vid.duration-0.02);
+  }));
+}
+$('sample').onclick=()=>{
+  state.isSample=true;state.filename='예시 구조';state.thumbs={};state.shots=[];
+  vid.style.display='none';$('prog').style.display='none';
+  state.bounds=[0,1.2,2.6,3.4,5.5,6.1,8.7,9.8,11.2,12,13.4,15];
+  setStatus('예시 구조(15초, 컷 11개)를 불러왔어요.');
+  showStructure();$('s2').scrollIntoView({behavior:'smooth'});
+};
+
+/* ---------- 3단계: 샷 리스트 ---------- */
+const TPL={
+ '와이드':[(P,M)=>`${P} 전경을 넓게 — ${M} 분위기가 한눈에 보이게`,(P,M)=>`${P}에 들어서는 첫인상을 와이드로`,(P,M)=>`${P}의 전체 풍경, 하늘이나 수평선 포함`],
+ '미디엄':[(P,M)=>`${P}에서 눈에 띄는 대상을 허리 높이 구도로`,(P,M)=>`${P}의 입구·간판·동선 중 하나`],
+ '디테일':[(P,M)=>`${P}의 질감 클로즈업 (물결·나뭇잎·손끝·음식 중 현장에서 선택)`,(P,M)=>`"${M}" 느낌을 보여 주는 작은 소품이나 빛`,(P,M)=>`${P}의 소리가 날 것 같은 디테일 한 컷`],
+ '무빙':[(P,M)=>`천천히 걸으며 앞으로 이동하는 컷 (${P})`,(P,M)=>`팬 또는 틸트로 ${P} 풍경을 훑는 컷`],
+ '인물':[(P,M)=>`뒷모습으로 ${P}를 바라보는 인물`,(P,M)=>`${P}를 걷는 인물, 발이나 손 위주`]
+};
+function build(){
+  const P=$('place').value.trim()||'이 장소',M=$('mood').value.trim()||'그날의',S=$('subject').value.trim();
+  const cs=cutsList(),med=median(cs.map(c=>c.len));
+  const cyc=['디테일','미디엄','디테일','인물','미디엄'];let ci=0;const used={};
+  return cs.map((c,idx)=>{
+    let role='전개',shot;
+    if(idx===0){role='후킹';shot='와이드'}
+    else if(idx===cs.length-1){role='마무리';shot='와이드'}
+    else if(c.len>=1.5*med){role='강조';shot='무빙'}
+    else shot=cyc[ci++%cyc.length];
+    const k=used[shot]=(used[shot]||0)+1;
+    const list=TPL[shot];let ins=list[(k-1)%list.length](P,M);
+    if(idx===0&&S)ins=`${S}를 ${P} 배경으로 가장 임팩트 있게 (첫 3초 후킹)`;
+    return{i:idx,s:c.s,e:c.e,len:c.len,role,shot,ins,done:false};
+  });
+}
+function renderShots(){
+  const box=$('shots');
+  box.innerHTML=state.shots.map((s,i)=>`<div class="shot ${s.done?'done':''}" data-i="${i}">
+    <input type="checkbox" ${s.done?'checked':''} data-act="done" title="촬영 완료">
+    <div class="tm">컷 ${i+1} · ${f1(s.s)}–${f1(s.e)}s</div>
+    <select data-act="role">${ROLE_TYPES.map(r=>`<option ${r===s.role?'selected':''}>${r}</option>`).join('')}</select>
+    <select data-act="shot">${SHOT_TYPES.map(r=>`<option ${r===s.shot?'selected':''}>${r}</option>`).join('')}</select>
+    <div class="ins"><input type="text" data-act="ins" value="${s.ins.replace(/"/g,'&quot;')}"></div>
+    <div class="ln">권장 촬영 ${Math.max(3,Math.ceil(s.len+2))}초</div></div>`).join('');
+  box.querySelectorAll('[data-act]').forEach(el=>{
+    const i=+el.closest('.shot').dataset.i,a=el.dataset.act;
+    el.addEventListener(a==='ins'?'input':'change',()=>{
+      const s=state.shots[i];
+      if(a==='done'){s.done=el.checked;el.closest('.shot').classList.toggle('done',s.done);progress()}
+      else if(a==='role')s.role=el.value;else if(a==='shot')s.shot=el.value;else s.ins=el.value;
+    });
+  });
+  progress();
+}
+function progress(){
+  const n=state.shots.length,d=state.shots.filter(s=>s.done).length;
+  $('bar2').classList.toggle('hidden',!n);
+  $('pcnt').textContent=`${d} / ${n} 촬영 완료`;$('pbar').style.width=(n?d/n*100:0)+'%';
+}
+$('gen').onclick=()=>{
+  if(!state.bounds.length){$('status3').textContent='먼저 레퍼런스를 올리거나 예시 구조를 불러와 주세요.';return}
+  state.shots=build();renderShots();
+  ['copy','dl','print'].forEach(id=>$(id).disabled=false);
+  $('status3').textContent=`샷 ${state.shots.length}개를 만들었어요. 촬영하면서 체크해 보세요.`;
+};
+function toMd(){
+  const P=$('place').value.trim()||'(장소)',M=$('mood').value.trim();
+  const cs=state.shots;const total=state.bounds[state.bounds.length-1];
+  let o=`# 촬영 샷 리스트 — ${P}${M?' ('+M+')':''}\n\n레퍼런스: ${state.filename||'-'} · 컷 ${cs.length}개 · 총 ${f1(total)}초\n\n| # | 시간 | 역할 | 샷 | 촬영 지시 | 권장 촬영 |\n|---|---|---|---|---|---|\n`;
+  cs.forEach((s,i)=>{o+=`| ${i+1} | ${f1(s.s)}–${f1(s.e)}s | ${s.role} | ${s.shot} | ${s.ins.replace(/\|/g,'/')} | ${Math.max(3,Math.ceil(s.len+2))}초 |\n`});
+  return o;
+}
+$('copy').onclick=async()=>{
+  const t=toMd();
+  try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}
+  $('status3').textContent='마크다운을 복사했어요.';
+};
+$('dl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([toMd()],{type:'text/markdown'}));a.download='shot_list.md';a.click()};
+$('print').onclick=()=>window.print();
+
+/* ---------- (선택) Gemini 라벨링 ---------- */
+$('ai').onclick=async()=>{
+  const st=$('statusAi'),key=$('key').value.trim();
+  if(!state.shots.length){st.textContent='먼저 샷 리스트를 만들어 주세요.';return}
+  if(state.isSample){st.textContent='예시 구조에는 이미지가 없어 AI를 쓸 수 없어요. 영상을 올려 주세요.';return}
+  if(!key){st.textContent='API 키를 입력해 주세요.';return}
+  const idxs=state.shots.map((s,i)=>i).filter(i=>state.thumbs[state.bounds[i].toFixed(2)]).slice(0,14);
+  if(!idxs.length){st.textContent='컷 대표 이미지가 아직 만들어지지 않았어요. 잠시 후 다시 시도해 주세요.';return}
+  st.textContent='AI에게 묻는 중…';
+  const parts=[{text:`당신은 숏폼 편집 도우미입니다. 아래는 레퍼런스 숏폼의 컷 대표 이미지입니다. 컷마다 역할(후킹/전개/강조/마무리 중 하나), 샷 종류(와이드/미디엄/디테일/무빙/인물 중 하나), 그리고 사용자가 장소 "${$('place').value||'미정'}", 분위기 "${$('mood').value||'미정'}"에서 비슷한 컷을 찍기 위한 촬영 지시를 한 문장으로 한국어로 작성하세요. JSON 배열만 출력: [{"index":컷번호(1부터),"role":"","shot":"","instruction":""}]`}];
+  idxs.forEach(i=>{parts.push({text:`컷 ${i+1}`});parts.push({inlineData:{mimeType:'image/jpeg',data:state.thumbs[state.bounds[i].toFixed(2)].split(',')[1]}})});
+  try{
+    const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{responseMimeType:'application/json'}})});
+    if(!r.ok)throw new Error('요청 실패 ('+r.status+') — 키와 모델 이름을 확인해 주세요.');
+    const j=await r.json();
+    const arr=JSON.parse(j.candidates[0].content.parts[0].text);
+    arr.forEach(a=>{const s=state.shots[a.index-1];if(!s)return;
+      if(ROLE_TYPES.includes(a.role))s.role=a.role;if(SHOT_TYPES.includes(a.shot))s.shot=a.shot;if(a.instruction)s.ins=a.instruction});
+    renderShots();st.textContent='AI 제안을 반영했어요. 추정이니 직접 확인해서 고쳐 주세요.';
+  }catch(e){st.textContent='오류: '+e.message}
+};
+</script>
+</body>
+</html>
